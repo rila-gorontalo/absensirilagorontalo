@@ -294,7 +294,7 @@
 
                 <!-- Role Lock/Unlock, Compact HP Mode, Sync & Clock -->
                 <div class="flex items-center justify-between md:justify-end gap-2 bg-slate-800/80 md:bg-transparent px-3.5 py-2 md:p-0 rounded-xl border border-slate-700/60 md:border-0">
-                    <button id="pwaInstallBtn" onclick="installPwaApp()" title="Pasang aplikasi di layar utama HP" class="hidden px-2.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-bold transition flex items-center gap-1.5 shrink-0 shadow-sm">
+                    <button id="pwaInstallBtn" onclick="installPwaApp()" title="Pasang aplikasi di layar utama HP" class="px-2.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-bold transition flex items-center gap-1.5 shrink-0 shadow-sm">
                         <i data-lucide="download" class="w-3.5 h-3.5"></i>
                         <span>Pasang App</span>
                     </button>
@@ -1467,12 +1467,13 @@ function doPost(e) {
         let pendingLeaveAction = null;
 
         function getEmployeeSchedule(emp) {
-            const start = (emp && emp.jamMasuk) ? emp.jamMasuk : (appState.settings.startTime || '08:00');
-            const end = (emp && emp.jamPulang) ? emp.jamPulang : (appState.settings.endTime || '17:00');
-            const start2 = (emp && emp.jamMasuk2) ? emp.jamMasuk2 : '';
-            const end2 = (emp && emp.jamPulang2) ? emp.jamPulang2 : '';
+            const cleanTime = (v) => (/^\d{1,2}:\d{2}$/.test(String(v || '').trim()) ? String(v).trim().padStart(5, '0') : '');
+            const start = cleanTime(emp && emp.jamMasuk) || (appState.settings.startTime || '08:00');
+            const end = cleanTime(emp && emp.jamPulang) || (appState.settings.endTime || '17:00');
+            const start2 = cleanTime(emp && emp.jamMasuk2);
+            const end2 = cleanTime(emp && emp.jamPulang2);
             const isSplitShift = Boolean(start2 && end2);
-            const isCustom = Boolean((emp && emp.jamMasuk) || (emp && emp.jamPulang) || isSplitShift);
+            const isCustom = Boolean(cleanTime(emp && emp.jamMasuk) || cleanTime(emp && emp.jamPulang) || isSplitShift);
             const label = isSplitShift ? `${start}–${end} & ${start2}–${end2}` : `${start}–${end}`;
             return { start, end, start2, end2, isSplitShift, isCustom, label };
         }
@@ -1842,16 +1843,32 @@ function doPost(e) {
 
         async function ensureFaceApiModelsLoaded() {
             if (faceModelsLoaded) return true;
-            if (typeof faceapi === 'undefined') return false;
+            if (typeof faceapi === 'undefined') {
+                console.warn('Library face-api.js belum termuat.');
+                return false;
+            }
             try {
-                const modelUrl = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-                await Promise.all([
-                    faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
-                    faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl),
-                    faceapi.nets.faceRecognitionNet.loadFromUri(modelUrl)
-                ]);
-                faceModelsLoaded = true;
-                return true;
+                // Gunakan CDN model yang cocok dengan face-api.js@0.22.2 (dengan fallback)
+                const modelUrls = [
+                    'https://justadudewhohacks.github.io/face-api.js/models',
+                    'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model'
+                ];
+                let loaded = false;
+                for (const modelUrl of modelUrls) {
+                    try {
+                        await Promise.all([
+                            faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
+                            faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl),
+                            faceapi.nets.faceRecognitionNet.loadFromUri(modelUrl)
+                        ]);
+                        loaded = true;
+                        break;
+                    } catch (e) {
+                        console.warn('Gagal memuat model dari:', modelUrl, e);
+                    }
+                }
+                faceModelsLoaded = loaded;
+                return loaded;
             } catch (err) {
                 console.warn('Gagal memuat model Face-API:', err);
                 return false;
@@ -1863,14 +1880,17 @@ function doPost(e) {
             if (!loaded) return null;
             return new Promise((resolve) => {
                 const img = new Image();
+                img.crossOrigin = 'anonymous';
                 img.onload = async () => {
                     try {
+                        const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.35 });
                         const det = await faceapi
-                            .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions())
+                            .detectSingleFace(img, options)
                             .withFaceLandmarks()
                             .withFaceDescriptor();
                         resolve(det ? Array.from(det.descriptor) : null);
                     } catch (err) {
+                        console.warn('Gagal mendeteksi wajah:', err);
                         resolve(null);
                     }
                 };
