@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AbsensiKaryawan - PT Restu Ibu Langgeng Abadi Gorontalo</title>
+    <!-- PWA & Mobile App Meta Tags -->
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Absensi RILA">
+    <link rel="manifest" id="pwaManifestLink">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -12,6 +19,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Face-API.js CDN untuk Pengenalan Wajah (Anti-Titip Absen) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -188,14 +197,24 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-amber-50/70 p-3.5 rounded-xl border border-amber-200">
                     <div>
-                        <label class="block text-xs font-bold text-slate-800 mb-1">Jam Masuk Khusus</label>
+                        <label class="block text-xs font-bold text-slate-800 mb-1">Jam Masuk Khusus (Sesi 1)</label>
                         <input type="time" id="editEmpJamMasuk" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         <span class="text-[10px] text-slate-600">Kosongkan = ikut jam standar kantor</span>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-800 mb-1">Jam Pulang Khusus</label>
+                        <label class="block text-xs font-bold text-slate-800 mb-1">Jam Pulang Khusus (Sesi 1)</label>
                         <input type="time" id="editEmpJamPulang" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         <span class="text-[10px] text-slate-600">Kosongkan = ikut jam standar kantor</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-800 mb-1">Jam Masuk Sesi 2 (Split Shift)</label>
+                        <input type="time" id="editEmpJamMasuk2" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <span class="text-[10px] text-slate-600">Contoh OB sore: 16:00 atau 14:00</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-800 mb-1">Jam Pulang Sesi 2 (Split Shift)</label>
+                        <input type="time" id="editEmpJamPulang2" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <span class="text-[10px] text-slate-600">Contoh OB malam: 20:00 atau 18:00</span>
                     </div>
                 </div>
                 <div>
@@ -214,6 +233,30 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
                         <input type="email" id="editEmpEmail" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
+                </div>
+                <div class="bg-sky-50/70 p-3.5 rounded-xl border border-sky-200 space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-800 mb-1">PIN Pribadi Karyawan (Cadangan)</label>
+                        <input type="text" id="editEmpPin" maxlength="12" placeholder="Default: 1234" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <span class="text-[10px] text-slate-600">Digunakan hanya jika wajah belum terdaftar.</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-sky-200/80">
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">Pengenalan Wajah (Face ID)</div>
+                            <div id="editEmpFaceStatus" class="text-[11px] font-semibold text-slate-500">Belum terdaftar</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <label class="cursor-pointer px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1">
+                                <i data-lucide="scan-face" class="w-3.5 h-3.5"></i>
+                                <span>Daftarkan Wajah</span>
+                                <input type="file" id="editEmpFaceFileInput" accept="image/*" capture="user" class="hidden" onchange="handleRegisterEmployeeFace(event)">
+                            </label>
+                            <button type="button" id="editEmpClearFaceBtn" onclick="clearEmployeeFaceData()" class="hidden px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-semibold transition">
+                                Hapus
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-slate-600">Unggah/ambil 1 foto wajah karyawan menghadap kamera. Saat absen, wajah selfie wajib cocok dengan foto ini.</p>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeModal('editEmployeeModal')" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium">Batal</button>
@@ -251,6 +294,11 @@
 
                 <!-- Role Lock/Unlock, Compact HP Mode, Sync & Clock -->
                 <div class="flex items-center justify-between md:justify-end gap-2 bg-slate-800/80 md:bg-transparent px-3.5 py-2 md:p-0 rounded-xl border border-slate-700/60 md:border-0">
+                    <button id="pwaInstallBtn" onclick="installPwaApp()" title="Pasang aplikasi di layar utama HP" class="hidden px-2.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-bold transition flex items-center gap-1.5 shrink-0 shadow-sm">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Pasang App</span>
+                    </button>
+
                     <button id="roleAccessToggleBtn" onclick="handleRoleAccessToggle()" title="Buka atau kunci Mode Admin & Manajer dengan PIN" class="px-2.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
                         <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                         <span id="roleAccessBtnLabel">Mode Admin</span>
@@ -459,6 +507,17 @@
                                 <div id="employeeDropdownList" class="hidden absolute z-20 mt-1.5 w-full bg-white border border-slate-200 rounded-xl shadow-xl max-h-64 overflow-y-auto divide-y divide-slate-100"></div>
                             </div>
                             <p id="selectedEmployeeStatusHint" class="text-xs text-slate-600 mt-1.5 hidden"></p>
+                        </div>
+
+                        <!-- Verifikasi PIN Pribadi Karyawan (Anti-Titip Absen) -->
+                        <div id="employeePinVerifyWrap" class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 space-y-1.5">
+                            <label for="employeeLoginPinInput" class="block text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-600"></i>
+                                <span>PIN Login Pribadi Karyawan *</span>
+                            </label>
+                            <input type="password" id="employeeLoginPinInput" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Masukkan PIN rahasia Anda (bawaan: 1234)"
+                                class="w-full px-3.5 py-2.5 bg-white border border-amber-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <p class="text-[11px] text-amber-800/90">Wajib diisi agar tidak ada titip absen. Hubungi Admin/HRD jika lupa atau ingin ganti PIN pribadi.</p>
                         </div>
 
                         <!-- Status Selection Grid -->
@@ -878,6 +937,14 @@
                         <input type="time" id="newEmpJamPulang" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
                     <div>
+                        <label for="newEmpJamMasuk2" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Jam Masuk Sesi 2</label>
+                        <input type="time" id="newEmpJamMasuk2" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label for="newEmpJamPulang2" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Jam Pulang Sesi 2</label>
+                        <input type="time" id="newEmpJamPulang2" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
                         <label for="newEmpLokasi" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Lokasi Absen *</label>
                         <select id="newEmpLokasi" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             <option value="PT Restu Ibu Langgeng Abadi Gorontalo">PT Restu Ibu Langgeng Abadi Gorontalo</option>
@@ -893,6 +960,10 @@
                         <input type="email" id="newEmpEmail" placeholder="email@domain.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
                     <div>
+                        <label for="newEmpPin" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">PIN Login Pribadi</label>
+                        <input type="text" id="newEmpPin" maxlength="12" placeholder="Default: 1234" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div class="sm:col-span-2 lg:col-span-3 flex items-end">
                         <button type="submit" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2">
                             <i data-lucide="user-plus" class="w-4 h-4 text-emerald-400"></i>
                             <span>Tambah Karyawan</span>
@@ -1034,17 +1105,6 @@
                             <div>
                                 <label for="settingOfficeRadius" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Radius Diizinkan (Meter)</label>
                                 <input type="number" min="10" max="50000" id="settingOfficeRadius" placeholder="200" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                            </div>
-                            <div>
-                                <label for="settingOfficeLng" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Longitude Kantor</label>
-                                <input type="number" step="any" id="settingOfficeLng" placeholder="123.0568" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-                            <div>
-                                <label for="settingOfficeRadius" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Radius Diizinkan (Meter)</label>
-                                <input type="number" min="10" max="50000" id="settingOfficeRadius" placeholder="150" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             </div>
                             <button type="button" onclick="useCurrentLocationAsOffice()" class="py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2">
                                 <i data-lucide="locate-fixed" class="w-4 h-4 text-emerald-400"></i>
@@ -1363,23 +1423,23 @@ function doPost(e) {
         };
 
         const INITIAL_EMPLOYEES = [
-            { id: 'emp-1', nik: '1', name: 'Abdul Azis Uno', jabatan: 'Manajer', divisi: 'Manajer Plant', lokasi: 'Semua Lokasi', hp: '082293283439', email: 'pkskabgor@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2508002', nik: '2508002', name: 'Abdul Rajak Uno', jabatan: 'Security', divisi: 'Security', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '085932960454', email: 'abdulrajakuno@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2607001', nik: '2607001', name: 'Abubakar M. Baso', jabatan: 'OB', divisi: 'OB', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '081347282977', email: 'hadiabubakar549@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2611001', nik: '2611001', name: 'Agung Setiawan Pohontu', jabatan: 'Staf', divisi: 'Pengadaan', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '085298310616', email: 'agungsetpoo@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2509001', nik: '2509001', name: 'Alman Rusman N Kadu', jabatan: 'Mekanik', divisi: 'Mekanik', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '082135305736', email: 'almankadu@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2611002', nik: '2611002', name: 'Ammar Ubadah Bin Adnan', jabatan: 'Staf', divisi: 'Marketing', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '081379683808', email: 'ammar.ubadah23@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2612001', nik: '2612001', name: 'Asriyadi Uno', jabatan: 'Staf', divisi: 'Gudang', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '087815449931', email: 'omkubus337@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2611003', nik: '2611003', name: 'Debby Sintia Putri Azis', jabatan: 'Staf', divisi: 'Legal', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '089510645127', email: 'putridebbysintia@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2611004', nik: '2611004', name: 'Denia Nadia Lamusa', jabatan: 'Staf', divisi: 'Finance', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '0811438550', email: 'denianadialamusa@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2612002', nik: '2612002', name: 'Erwin Hanapi', jabatan: 'Staf', divisi: 'Gudang', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '081999103432', email: 'erwinhanapi59@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2611005', nik: '2611005', name: 'Gagarin Gyardani Samani', jabatan: 'Staf', divisi: 'Neraca', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '082188034545', email: 'gagaringyardani@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2611006', nik: '2611006', name: 'Irfan Hamzah', jabatan: 'Staf', divisi: 'Humas', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '081340739944', email: 'ifanh939836@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2604001', nik: '2604001', name: 'ISMAIL HASAN', jabatan: 'Staf', divisi: 'Humas', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '085394100763', email: 'ismailhasanhasan16@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2611007', nik: '2611007', name: 'Nurfaiziah Camalia Putri', jabatan: 'Staf', divisi: 'HRD', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '082259593350', email: 'nurfaiziahputri89@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2605001', nik: '2605001', name: 'Poppy Purba', jabatan: 'Kadiv', divisi: 'Invoice', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '081396107554', email: 'poppypurba02@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-2608001', nik: '2608001', name: 'Sartin Mooduto', jabatan: 'OB', divisi: 'OB', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '083131151921', email: 'sartinmooduto35@gmail.com', jamMasuk: '', jamPulang: '' },
-            { id: 'emp-26060001', nik: '26060001', name: 'Warnadi', jabatan: 'Manajer', divisi: 'Manajer Office', lokasi: 'Semua Lokasi', hp: '085774849939', email: 'warnadirila@gmail.com', jamMasuk: '', jamPulang: '' }
+            { id: 'emp-1', nik: '1', name: 'Abdul Azis Uno', jabatan: 'Manajer', divisi: 'Manajer Plant', lokasi: 'Semua Lokasi', hp: '082293283439', email: 'pkskabgor@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2508002', nik: '2508002', name: 'Abdul Rajak Uno', jabatan: 'Security', divisi: 'Security', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '085932960454', email: 'abdulrajakuno@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2607001', nik: '2607001', name: 'Abubakar M. Baso', jabatan: 'OB', divisi: 'OB', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '081347282977', email: 'hadiabubakar549@gmail.com', jamMasuk: '06:00', jamPulang: '10:00', jamMasuk2: '16:00', jamPulang2: '20:00', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2611001', nik: '2611001', name: 'Agung Setiawan Pohontu', jabatan: 'Staf', divisi: 'Pengadaan', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '085298310616', email: 'agungsetpoo@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2509001', nik: '2509001', name: 'Alman Rusman N Kadu', jabatan: 'Mekanik', divisi: 'Mekanik', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '082135305736', email: 'almankadu@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2611002', nik: '2611002', name: 'Ammar Ubadah Bin Adnan', jabatan: 'Staf', divisi: 'Marketing', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '081379683808', email: 'ammar.ubadah23@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2612001', nik: '2612001', name: 'Asriyadi Uno', jabatan: 'Staf', divisi: 'Gudang', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '087815449931', email: 'omkubus337@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2611003', nik: '2611003', name: 'Debby Sintia Putri Azis', jabatan: 'Staf', divisi: 'Legal', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '089510645127', email: 'putridebbysintia@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2611004', nik: '2611004', name: 'Denia Nadia Lamusa', jabatan: 'Staf', divisi: 'Finance', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '0811438550', email: 'denianadialamusa@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2612002', nik: '2612002', name: 'Erwin Hanapi', jabatan: 'Staf', divisi: 'Gudang', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '081999103432', email: 'erwinhanapi59@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2611005', nik: '2611005', name: 'Gagarin Gyardani Samani', jabatan: 'Staf', divisi: 'Neraca', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '082188034545', email: 'gagaringyardani@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2611006', nik: '2611006', name: 'Irfan Hamzah', jabatan: 'Staf', divisi: 'Humas', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '081340739944', email: 'ifanh939836@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2604001', nik: '2604001', name: 'ISMAIL HASAN', jabatan: 'Staf', divisi: 'Humas', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '085394100763', email: 'ismailhasanhasan16@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2611007', nik: '2611007', name: 'Nurfaiziah Camalia Putri', jabatan: 'Staf', divisi: 'HRD', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '082259593350', email: 'nurfaiziahputri89@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2605001', nik: '2605001', name: 'Poppy Purba', jabatan: 'Kadiv', divisi: 'Invoice', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '081396107554', email: 'poppypurba02@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null },
+            { id: 'emp-2608001', nik: '2608001', name: 'Sartin Mooduto', jabatan: 'OB', divisi: 'OB', lokasi: 'PT Restu Ibu Langgeng Abadi Gorontalo', hp: '083131151921', email: 'sartinmooduto35@gmail.com', jamMasuk: '07:00', jamPulang: '11:00', jamMasuk2: '14:00', jamPulang2: '18:00', pin: '1234', faceDescriptor: null },
+            { id: 'emp-26060001', nik: '26060001', name: 'Warnadi', jabatan: 'Manajer', divisi: 'Manajer Office', lokasi: 'Semua Lokasi', hp: '085774849939', email: 'warnadirila@gmail.com', jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null }
         ];
 
         let appState = {
@@ -1409,8 +1469,24 @@ function doPost(e) {
         function getEmployeeSchedule(emp) {
             const start = (emp && emp.jamMasuk) ? emp.jamMasuk : (appState.settings.startTime || '08:00');
             const end = (emp && emp.jamPulang) ? emp.jamPulang : (appState.settings.endTime || '17:00');
-            const isCustom = Boolean((emp && emp.jamMasuk) || (emp && emp.jamPulang));
-            return { start, end, isCustom };
+            const start2 = (emp && emp.jamMasuk2) ? emp.jamMasuk2 : '';
+            const end2 = (emp && emp.jamPulang2) ? emp.jamPulang2 : '';
+            const isSplitShift = Boolean(start2 && end2);
+            const isCustom = Boolean((emp && emp.jamMasuk) || (emp && emp.jamPulang) || isSplitShift);
+            const label = isSplitShift ? `${start}–${end} & ${start2}–${end2}` : `${start}–${end}`;
+            return { start, end, start2, end2, isSplitShift, isCustom, label };
+        }
+
+        function updateEmployeeAuthUI(emp) {
+            const pinWrap = document.getElementById('employeePinVerifyWrap');
+            if (!pinWrap) return;
+            const isAdmin = Boolean(appState.settings.adminUnlocked);
+            const hasFace = Boolean(emp && Array.isArray(emp.faceDescriptor) && emp.faceDescriptor.length > 0);
+            if (isAdmin || hasFace) {
+                pinWrap.classList.add('hidden');
+            } else {
+                pinWrap.classList.remove('hidden');
+            }
         }
 
         // ==========================================
@@ -1549,8 +1625,11 @@ function doPost(e) {
             const mins = calculateDurationMinutes(checkIn, checkOut);
             if (!mins) return 0;
             const sched = getEmployeeSchedule(emp);
-            const standardMins = Math.max(60, calculateDurationMinutes(sched.start, sched.end));
-            const [endH, endM] = sched.end.split(':').map(Number);
+            const targetEnd = sched.isSplitShift ? sched.end2 : sched.end;
+            const standardMins = sched.isSplitShift
+                ? Math.max(60, calculateDurationMinutes(sched.start, sched.end) + calculateDurationMinutes(sched.start2, sched.end2))
+                : Math.max(60, calculateDurationMinutes(sched.start, sched.end));
+            const [endH, endM] = targetEnd.split(':').map(Number);
             const [outH, outM] = checkOut.split(':').map(Number);
             if (isNaN(endH) || isNaN(outH)) return 0;
             const extraMins = (outH * 60 + outM) - (endH * 60 + endM);
@@ -1584,7 +1663,7 @@ function doPost(e) {
                     const parsed = JSON.parse(raw);
                     appState.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
                     appState.employees = Array.isArray(parsed.employees) && parsed.employees.length > 0
-                        ? parsed.employees.map(e => ({ jamMasuk: '', jamPulang: '', ...e }))
+                        ? parsed.employees.map(e => ({ jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null, ...e }))
                         : INITIAL_EMPLOYEES.map(e => ({ ...e }));
                     appState.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
                     appState.leaveRequests = Array.isArray(parsed.leaveRequests) ? parsed.leaveRequests : [];
@@ -1636,7 +1715,7 @@ function doPost(e) {
             const detailEl = document.getElementById('gpsStatusDetail');
             if (!banner || !titleEl || !detailEl) return;
 
-            const radius = Number(appState.settings.officeRadiusMeters) || 150;
+            const radius = Number(appState.settings.officeRadiusMeters) || 200;
             const selectedType = (document.querySelector('input[name="attendanceType"]:checked') || {}).value || 'checkin';
             const isExemptStatus = selectedType === 'izin' || selectedType === 'sakit';
 
@@ -1703,7 +1782,7 @@ function doPost(e) {
                         Number(appState.settings.officeLat),
                         Number(appState.settings.officeLng)
                     );
-                    const radius = Number(appState.settings.officeRadiusMeters) || 150;
+                    const radius = Number(appState.settings.officeRadiusMeters) || 200;
 
                     gpsState = {
                         status: 'granted',
@@ -1757,8 +1836,98 @@ function doPost(e) {
         }
 
         // ==========================================
-        // 5. CAMERA SELFIE & AUTO COMPRESSION
+        // 5. CAMERA SELFIE, COMPRESSION & FACE ID
         // ==========================================
+        let faceModelsLoaded = false;
+
+        async function ensureFaceApiModelsLoaded() {
+            if (faceModelsLoaded) return true;
+            if (typeof faceapi === 'undefined') return false;
+            try {
+                const modelUrl = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+                await Promise.all([
+                    faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
+                    faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl),
+                    faceapi.nets.faceRecognitionNet.loadFromUri(modelUrl)
+                ]);
+                faceModelsLoaded = true;
+                return true;
+            } catch (err) {
+                console.warn('Gagal memuat model Face-API:', err);
+                return false;
+            }
+        }
+
+        async function extractFaceDescriptorFromDataUrl(dataUrl) {
+            const loaded = await ensureFaceApiModelsLoaded();
+            if (!loaded) return null;
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = async () => {
+                    try {
+                        const det = await faceapi
+                            .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions())
+                            .withFaceLandmarks()
+                            .withFaceDescriptor();
+                        resolve(det ? Array.from(det.descriptor) : null);
+                    } catch (err) {
+                        resolve(null);
+                    }
+                };
+                img.onerror = () => resolve(null);
+                img.src = dataUrl;
+            });
+        }
+
+        async function handleRegisterEmployeeFace(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const empId = document.getElementById('editEmpId').value;
+            const emp = appState.employees.find(e => e.id === empId);
+            if (!emp) return;
+
+            const statusEl = document.getElementById('editEmpFaceStatus');
+            if (statusEl) statusEl.textContent = 'Memproses wajah...';
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const compressed = await compressImageDataUrl(e.target.result, 480, 0.8);
+                const descriptor = await extractFaceDescriptorFromDataUrl(compressed);
+                if (!descriptor) {
+                    if (statusEl) statusEl.textContent = 'Gagal mendeteksi wajah. Coba foto yang lebih terang.';
+                    showToast('Wajah tidak terdeteksi atau model AI belum termuat. Coba ulangi foto menghadap kamera.', 'warning');
+                    return;
+                }
+                emp.faceDescriptor = descriptor;
+                saveData();
+                if (statusEl) {
+                    statusEl.textContent = 'Wajah terdaftar (Face ID Aktif)';
+                    statusEl.className = 'text-[11px] font-semibold text-emerald-700';
+                }
+                const clearBtn = document.getElementById('editEmpClearFaceBtn');
+                if (clearBtn) clearBtn.classList.remove('hidden');
+                showToast(`Wajah ${emp.name} berhasil didaftarkan!`, 'success');
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function clearEmployeeFaceData() {
+            const empId = document.getElementById('editEmpId').value;
+            const emp = appState.employees.find(e => e.id === empId);
+            if (!emp) return;
+            emp.faceDescriptor = null;
+            saveData();
+            const statusEl = document.getElementById('editEmpFaceStatus');
+            if (statusEl) {
+                statusEl.textContent = 'Belum terdaftar';
+                statusEl.className = 'text-[11px] font-semibold text-slate-500';
+            }
+            const clearBtn = document.getElementById('editEmpClearFaceBtn');
+            if (clearBtn) clearBtn.classList.add('hidden');
+            showToast(`Data wajah ${emp.name} dihapus.`, 'success');
+        }
+
         function compressImageDataUrl(dataUrl, maxWidth = 640, quality = 0.72) {
             return new Promise((resolve) => {
                 const img = new Image();
@@ -1926,6 +2095,10 @@ function doPost(e) {
                     toggleLabel.textContent = 'Mode Admin';
                 }
             }
+
+            const selectedEmpId = (document.getElementById('selectedEmployeeId') || {}).value || '';
+            const selectedEmp = appState.employees.find(e => e.id === selectedEmpId) || null;
+            updateEmployeeAuthUI(selectedEmp);
 
             const activeTab = document.querySelector('.tab-content:not(.hidden)');
             if (!isAdmin && activeTab && !['tab-checkin', 'tab-leave'].includes(activeTab.id)) {
@@ -2175,7 +2348,7 @@ function doPost(e) {
                     <button type="button" onclick="selectEmployee('${emp.id}')" class="w-full px-3.5 py-2.5 text-left hover:bg-emerald-50/70 transition flex items-center justify-between gap-2">
                         <div>
                             <div class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(emp.name)} <span class="text-xs font-normal text-slate-400">(${escapeHtml(emp.nik)})</span></div>
-                            <div class="text-[11px] text-slate-500">${escapeHtml(emp.jabatan)} • ${escapeHtml(emp.divisi)} • Jadwal ${sched.start}–${sched.end}</div>
+                            <div class="text-[11px] text-slate-500">${escapeHtml(emp.jabatan)} • ${escapeHtml(emp.divisi)} • Jadwal ${sched.label}</div>
                         </div>
                         ${statusTag}
                     </button>
@@ -2190,6 +2363,7 @@ function doPost(e) {
             document.getElementById('selectedEmployeeId').value = emp.id;
             document.getElementById('employeeSearchInput').value = `${emp.name} (${emp.nik} - ${emp.divisi})`;
             document.getElementById('employeeDropdownList').classList.add('hidden');
+            updateEmployeeAuthUI(emp);
 
             const todayStr = getLocalDateISO();
             const todayLog = appState.logs.find(l => l.employeeId === emp.id && l.date === todayStr);
@@ -2199,13 +2373,13 @@ function doPost(e) {
             if (todayLog && ['Tepat Waktu', 'Terlambat', 'Dinas Luar'].includes(todayLog.status) && !todayLog.checkOut) {
                 const checkoutRadio = document.querySelector('input[name="attendanceType"][value="checkout"]');
                 if (checkoutRadio) checkoutRadio.checked = true;
-                hintEl.innerHTML = `Jadwal ${sched.start}–${sched.end}. Sudah absen (${escapeHtml(todayLog.status)} pukul ${todayLog.checkIn}). Otomatis memilih <strong>Pulang</strong>.`;
+                hintEl.innerHTML = `Jadwal ${sched.label}. Sudah absen (${escapeHtml(todayLog.status)} pukul ${todayLog.checkIn}). Otomatis memilih <strong>Pulang</strong>.`;
             } else if (todayLog) {
-                hintEl.innerHTML = `Jadwal ${sched.start}–${sched.end}. Status hari ini: <strong class="text-emerald-700">${escapeHtml(todayLog.status)}</strong> (Masuk: ${todayLog.checkIn || '-'}, Pulang: ${todayLog.checkOut || '-'})`;
+                hintEl.innerHTML = `Jadwal ${sched.label}. Status hari ini: <strong class="text-emerald-700">${escapeHtml(todayLog.status)}</strong> (Masuk: ${todayLog.checkIn || '-'}, Pulang: ${todayLog.checkOut || '-'})`;
             } else {
                 const checkinRadio = document.querySelector('input[name="attendanceType"][value="checkin"]');
                 if (checkinRadio) checkinRadio.checked = true;
-                hintEl.innerHTML = `Jadwal ${sched.start}–${sched.end}. Belum ada absensi hari ini untuk <strong>${escapeHtml(emp.name)}</strong>.`;
+                hintEl.innerHTML = `Jadwal ${sched.label}. Belum ada absensi hari ini untuk <strong>${escapeHtml(emp.name)}</strong>.`;
             }
             hintEl.classList.remove('hidden');
             updateFormPreview();
@@ -2246,10 +2420,10 @@ function doPost(e) {
             if (type === 'checkin') {
                 const isLate = nowHHMM > sched.start;
                 previewEl.innerHTML = isLate
-                    ? `Jam <strong>${nowHHMM}</strong> (batas ${sched.start}${sched.isCustom ? ' - jadwal khusus' : ''}): <span class="font-bold text-amber-600">Terlambat</span>`
-                    : `Jam <strong>${nowHHMM}</strong> (batas ${sched.start}${sched.isCustom ? ' - jadwal khusus' : ''}): <span class="font-bold text-emerald-600">Tepat Waktu</span>`;
+                    ? `Jam <strong>${nowHHMM}</strong> (jadwal ${sched.label}): <span class="font-bold text-amber-600">Terlambat</span>`
+                    : `Jam <strong>${nowHHMM}</strong> (jadwal ${sched.label}): <span class="font-bold text-emerald-600">Tepat Waktu</span>`;
             } else if (type === 'checkout') {
-                previewEl.innerHTML = `Akan mencatat jam <strong>Pulang</strong> pukul <strong>${nowHHMM}</strong> (jadwal pulang ${sched.end}).`;
+                previewEl.innerHTML = `Akan mencatat jam <strong>Pulang</strong> pukul <strong>${nowHHMM}</strong> (jadwal ${sched.label}).`;
             } else if (type === 'dinas_luar') {
                 previewEl.innerHTML = `Akan mencatat status <strong>Dinas Luar</strong> pukul <strong>${nowHHMM}</strong> (tetap bisa absen Pulang nanti).`;
             } else {
@@ -2269,7 +2443,7 @@ function doPost(e) {
                     return false;
                 }
                 if (!gpsState.withinRadius) {
-                    const radius = appState.settings.officeRadiusMeters || 150;
+                    const radius = appState.settings.officeRadiusMeters || 200;
                     showToast(`Anda berada di luar radius kantor (${gpsState.distanceMeters} m > ${radius} m). Pilih Izin/Sakit jika tidak di kantor.`, 'error');
                     return false;
                 }
@@ -2307,15 +2481,18 @@ function doPost(e) {
             const empIdEl = document.getElementById('selectedEmployeeId');
             const searchEl = document.getElementById('employeeSearchInput');
             const hintEl = document.getElementById('selectedEmployeeStatusHint');
+            const pinInput = document.getElementById('employeeLoginPinInput');
 
             if (noteEl) noteEl.value = '';
             if (empIdEl) empIdEl.value = '';
             if (searchEl) searchEl.value = '';
+            if (pinInput) pinInput.value = '';
             if (hintEl) {
                 hintEl.textContent = '';
                 hintEl.classList.add('hidden');
             }
 
+            updateEmployeeAuthUI(null);
             stopCameraStream();
             clearCapturedSelfie();
             updateFormPreview();
@@ -2357,7 +2534,7 @@ function doPost(e) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function handleAttendanceSubmit(event) {
+        async function handleAttendanceSubmit(event) {
             event.preventDefault();
             const empId = document.getElementById('selectedEmployeeId').value;
             if (!empId) {
@@ -2372,18 +2549,49 @@ function doPost(e) {
 
             if (!validateGeofenceAndSelfie(type, false)) return;
 
+            const isAdmin = Boolean(appState.settings.adminUnlocked);
+            const hasFaceRegistered = Array.isArray(employee.faceDescriptor) && employee.faceDescriptor.length > 0;
+
+            if (!isAdmin && !hasFaceRegistered) {
+                const pinInput = document.getElementById('employeeLoginPinInput');
+                const enteredPin = pinInput ? pinInput.value.trim() : '';
+                const expectedPin = String(employee.pin || '1234').trim();
+                if (enteredPin !== expectedPin) {
+                    showToast('PIN Pribadi Karyawan salah atau belum diisi.', 'error');
+                    if (pinInput) pinInput.focus();
+                    return;
+                }
+            }
+
             const submitBtn = document.getElementById('submitAttendanceBtn');
             const submitText = document.getElementById('submitAttendanceBtnText');
             if (submitBtn) submitBtn.disabled = true;
-            if (submitText) submitText.textContent = 'Menyimpan absensi...';
+            if (submitText) submitText.textContent = 'Memverifikasi & menyimpan...';
+
+            const savedPhotoSnapshot = capturedSelfieDataUrl;
+
+            if (!isAdmin && hasFaceRegistered && (type === 'checkin' || type === 'checkout' || type === 'dinas_luar')) {
+                const capturedDescriptor = await extractFaceDescriptorFromDataUrl(savedPhotoSnapshot);
+                if (!capturedDescriptor || typeof faceapi === 'undefined') {
+                    if (submitBtn) submitBtn.disabled = false;
+                    if (submitText) submitText.textContent = 'Kirim & Catat Absensi';
+                    showToast('Wajah tidak terdeteksi di foto selfie. Pastikan wajah terlihat jelas menghadap kamera.', 'error');
+                    return;
+                }
+                const distance = faceapi.euclideanDistance(employee.faceDescriptor, capturedDescriptor);
+                if (distance > 0.55) {
+                    if (submitBtn) submitBtn.disabled = false;
+                    if (submitText) submitText.textContent = 'Kirim & Catat Absensi';
+                    showToast(`Wajah tidak cocok dengan data ${employee.name}. Absensi ditolak!`, 'error');
+                    return;
+                }
+            }
 
             const todayStr = getLocalDateISO();
             const nowHHMM = getLocalTimeHHMM();
             const existingIndex = appState.logs.findIndex(l => l.employeeId === empId && l.date === todayStr);
             const locLabel = formatLocationLabel();
             const sched = getEmployeeSchedule(employee);
-            const savedPhotoSnapshot = capturedSelfieDataUrl;
-            const coordStr = (gpsState.lat !== null && gpsState.lng !== null) ? `${gpsState.lat}, ${gpsState.lng}` : '';
 
             let logEntry = null;
             let cloudJenis = 'Masuk';
@@ -2411,7 +2619,6 @@ function doPost(e) {
                     status: status,
                     location: locLabel,
                     distanceMeters: gpsState.distanceMeters,
-                    coordinates: coordStr,
                     selfie: savedPhotoSnapshot,
                     note: note || (type === 'dinas_luar' ? 'Dinas Luar' : ''),
                     synced: false
@@ -2439,7 +2646,6 @@ function doPost(e) {
                 cur.checkOut = nowHHMM;
                 cur.checkoutSelfie = savedPhotoSnapshot || cur.selfie;
                 if (savedPhotoSnapshot) cur.selfie = savedPhotoSnapshot;
-                if (coordStr) cur.coordinates = coordStr;
                 if (note) cur.note = cur.note ? `${cur.note} | Pulang: ${note}` : note;
                 cur.synced = false;
                 logEntry = cur;
@@ -2456,7 +2662,6 @@ function doPost(e) {
                     status: statusLabel,
                     location: locLabel,
                     distanceMeters: gpsState.distanceMeters,
-                    coordinates: coordStr,
                     selfie: savedPhotoSnapshot || '',
                     note: note,
                     synced: false
@@ -2484,7 +2689,7 @@ function doPost(e) {
                 status: displayStatus,
                 time: nowHHMM,
                 dateText: formatDateIndonesian(todayStr),
-                scheduleText: `${sched.start} – ${sched.end}`,
+                scheduleText: sched.label,
                 location: locLabel,
                 cloudText: hasCloud ? 'Tersimpan & Dikirim ke Google Sheets' : 'Tersimpan di Perangkat',
                 photoUrl: savedPhotoSnapshot
@@ -2507,7 +2712,6 @@ function doPost(e) {
             const sched = getEmployeeSchedule(employee);
             const status = nowHHMM > sched.start ? 'Terlambat' : 'Tepat Waktu';
             const savedPhotoSnapshot = capturedSelfieDataUrl;
-            const coordStr = (gpsState.lat !== null && gpsState.lng !== null) ? `${gpsState.lat}, ${gpsState.lng}` : '';
 
             const logEntry = {
                 id: 'log-' + Date.now(),
@@ -2518,7 +2722,6 @@ function doPost(e) {
                 status: status,
                 location: formatLocationLabel(),
                 distanceMeters: gpsState.distanceMeters,
-                coordinates: coordStr,
                 selfie: savedPhotoSnapshot,
                 note: 'Absen cepat 1-klik',
                 synced: false
@@ -2811,7 +3014,6 @@ function doPost(e) {
                         status: logStatus,
                         location: 'Pengajuan Cuti Disetujui',
                         distanceMeters: null,
-                        coordinates: '',
                         selfie: '',
                         note: `${req.type}: ${req.reason}`,
                         synced: false
@@ -3084,8 +3286,8 @@ function doPost(e) {
                 const waLink = waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-emerald-700 hover:underline font-medium">${escapeHtml(emp.hp)}</a>` : '-';
                 const sched = getEmployeeSchedule(emp);
                 const schedBadge = sched.isCustom
-                    ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${sched.start}–${sched.end}</span>`
-                    : `<span class="text-xs text-slate-500">${sched.start}–${sched.end}</span>`;
+                    ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${sched.label}</span>`
+                    : `<span class="text-xs text-slate-500">${sched.label}</span>`;
 
                 return `
                     <tr class="hover:bg-slate-50 transition">
@@ -3120,13 +3322,18 @@ function doPost(e) {
             const divisi = document.getElementById('newEmpDivisi').value.trim();
             const jamMasuk = document.getElementById('newEmpJamMasuk').value;
             const jamPulang = document.getElementById('newEmpJamPulang').value;
+            const jamMasuk2 = document.getElementById('newEmpJamMasuk2').value;
+            const jamPulang2 = document.getElementById('newEmpJamPulang2').value;
             const lokasi = document.getElementById('newEmpLokasi').value;
             const hp = document.getElementById('newEmpHp').value.trim();
             const email = document.getElementById('newEmpEmail').value.trim();
+            const pin = document.getElementById('newEmpPin').value.trim() || '1234';
             if (!nik || !name) return;
 
-            appState.employees.push({ id: 'emp-' + Date.now(), nik, name, jabatan, divisi, jamMasuk, jamPulang, lokasi, hp, email });
+            const newEmp = { id: 'emp-' + Date.now(), nik, name, jabatan, divisi, jamMasuk, jamPulang, jamMasuk2, jamPulang2, lokasi, hp, email, pin, faceDescriptor: null };
+            appState.employees.push(newEmp);
             saveData();
+            sendEmployeeToCloud(newEmp);
             document.getElementById('addEmployeeForm').reset();
             refreshAllViews();
             showToast(`Karyawan ${name} berhasil ditambahkan.`, 'success');
@@ -3142,9 +3349,24 @@ function doPost(e) {
             document.getElementById('editEmpDivisi').value = emp.divisi;
             document.getElementById('editEmpJamMasuk').value = emp.jamMasuk || '';
             document.getElementById('editEmpJamPulang').value = emp.jamPulang || '';
+            document.getElementById('editEmpJamMasuk2').value = emp.jamMasuk2 || '';
+            document.getElementById('editEmpJamPulang2').value = emp.jamPulang2 || '';
             document.getElementById('editEmpLokasi').value = emp.lokasi;
             document.getElementById('editEmpHp').value = emp.hp || '';
             document.getElementById('editEmpEmail').value = emp.email || '';
+            document.getElementById('editEmpPin').value = emp.pin || '1234';
+
+            const faceStatusEl = document.getElementById('editEmpFaceStatus');
+            const clearFaceBtn = document.getElementById('editEmpClearFaceBtn');
+            const hasFace = Array.isArray(emp.faceDescriptor) && emp.faceDescriptor.length > 0;
+            if (faceStatusEl) {
+                faceStatusEl.textContent = hasFace ? 'Wajah terdaftar (Face ID Aktif)' : 'Belum terdaftar';
+                faceStatusEl.className = hasFace ? 'text-[11px] font-semibold text-emerald-700' : 'text-[11px] font-semibold text-slate-500';
+            }
+            if (clearFaceBtn) {
+                clearFaceBtn.classList.toggle('hidden', !hasFace);
+            }
+
             const modal = document.getElementById('editEmployeeModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -3161,10 +3383,14 @@ function doPost(e) {
             emp.divisi = document.getElementById('editEmpDivisi').value.trim();
             emp.jamMasuk = document.getElementById('editEmpJamMasuk').value;
             emp.jamPulang = document.getElementById('editEmpJamPulang').value;
+            emp.jamMasuk2 = document.getElementById('editEmpJamMasuk2').value;
+            emp.jamPulang2 = document.getElementById('editEmpJamPulang2').value;
             emp.lokasi = document.getElementById('editEmpLokasi').value;
             emp.hp = document.getElementById('editEmpHp').value.trim();
             emp.email = document.getElementById('editEmpEmail').value.trim();
+            emp.pin = document.getElementById('editEmpPin').value.trim() || '1234';
             saveData();
+            sendEmployeeToCloud(emp);
             closeModal('editEmployeeModal');
             refreshAllViews();
             showToast(`Data & jadwal ${emp.name} diperbarui.`, 'success');
@@ -3197,7 +3423,7 @@ function doPost(e) {
             const geofenceEnabled = document.getElementById('settingGeofenceEnabled').checked;
             const officeLat = parseFloat(document.getElementById('settingOfficeLat').value);
             const officeLng = parseFloat(document.getElementById('settingOfficeLng').value);
-            const officeRadiusMeters = parseInt(document.getElementById('settingOfficeRadius').value, 10) || 150;
+            const officeRadiusMeters = parseInt(document.getElementById('settingOfficeRadius').value, 10) || 200;
 
             if (name) appState.settings.companyName = name;
             if (start) appState.settings.startTime = start;
@@ -3236,7 +3462,7 @@ function doPost(e) {
                     if (!Array.isArray(parsed.employees)) throw new Error('Format tidak valid');
                     appState = {
                         settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
-                        employees: parsed.employees.map(emp => ({ jamMasuk: '', jamPulang: '', ...emp })),
+                        employees: parsed.employees.map(emp => ({ jamMasuk: '', jamPulang: '', jamMasuk2: '', jamPulang2: '', pin: '1234', faceDescriptor: null, ...emp })),
                         logs: Array.isArray(parsed.logs) ? parsed.logs : [],
                         leaveRequests: Array.isArray(parsed.leaveRequests) ? parsed.leaveRequests : [],
                         offlineQueue: Array.isArray(parsed.offlineQueue) ? parsed.offlineQueue : []
@@ -3446,7 +3672,7 @@ function doPost(e) {
                 nik: employee.nik,
                 nama: employee.name,
                 jabatan: employee.jabatan || '',
-                divisi: employee.divisi || '',
+                divisi: employee.divisi,
                 lokasi: logEntry.location || '',
                 jenis: jenis,
                 jam: jam,
@@ -3456,7 +3682,7 @@ function doPost(e) {
                 keterangan: logEntry.note || '',
                 perangkat: getDeviceInfo(),
                 jarakMeter: logEntry.distanceMeters !== null && logEntry.distanceMeters !== undefined ? String(logEntry.distanceMeters) : '',
-                koordinat: logEntry.coordinates || '',
+                koordinat: (gpsState.lat !== null && gpsState.lng !== null) ? `${gpsState.lat},${gpsState.lng}` : '',
                 selfie: logEntry.selfie ? 'Tersedia (Foto Selfie)' : ''
             };
 
@@ -3464,6 +3690,21 @@ function doPost(e) {
             saveData();
             updateCloudStatusUI();
             flushOfflineQueue(false);
+        }
+
+        async function sendEmployeeToCloud(emp) {
+            const url = (appState.settings.gsWebAppUrl || '').trim();
+            if (!url) return;
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'upsertEmployee', employee: emp })
+                });
+            } catch (err) {
+                console.warn('Employee cloud sync skipped:', err);
+            }
         }
 
         async function sendLeaveToCloud(leaveReq) {
@@ -3542,7 +3783,7 @@ function doPost(e) {
 
                         const key = `${row.tanggal}_${emp.id}`;
                         const existing = mergedMap.get(key) || {
-                            id: row.id || ('log-cloud-' + row.tanggal + '-' + emp.id),
+                            id: 'log-cloud-' + row.tanggal + '-' + emp.id,
                             employeeId: emp.id,
                             date: row.tanggal,
                             checkIn: '',
@@ -3550,17 +3791,16 @@ function doPost(e) {
                             status: row.statusKetepatan || 'Tepat Waktu',
                             location: row.lokasi || emp.lokasi,
                             distanceMeters: row.jarakMeter || null,
-                            coordinates: row.koordinat || '',
                             selfie: '',
                             note: row.keterangan || '',
                             synced: true
                         };
 
-                        if (String(row.statusKetepatan || '').startsWith('Pulang')) {
+                        if (row.jenis === 'Pulang') {
                             existing.checkOut = row.jam || existing.checkOut;
-                        } else if (['Izin', 'Sakit', 'Cuti', 'Dinas Luar'].includes(row.statusKetepatan)) {
-                            existing.status = row.statusKetepatan;
-                            if (row.statusKetepatan === 'Dinas Luar') existing.checkIn = row.jam || existing.checkIn;
+                        } else if (['Izin', 'Sakit', 'Cuti', 'Dinas Luar'].includes(row.jenis)) {
+                            existing.status = row.jenis;
+                            if (row.jenis === 'Dinas Luar') existing.checkIn = row.jam || existing.checkIn;
                         } else {
                             existing.checkIn = row.jam || existing.checkIn;
                             if (row.statusKetepatan) existing.status = row.statusKetepatan;
@@ -3572,6 +3812,32 @@ function doPost(e) {
                     });
 
                     appState.logs = Array.from(mergedMap.values());
+                }
+
+                if (Array.isArray(data.employees) && data.employees.length > 0) {
+                    const empMap = new Map();
+                    appState.employees.forEach(e => empMap.set(String(e.nik), e));
+                    data.employees.forEach(r => {
+                        if (!r.nik) return;
+                        const existing = empMap.get(String(r.nik));
+                        empMap.set(String(r.nik), {
+                            id: existing ? existing.id : ('emp-' + r.nik),
+                            nik: String(r.nik),
+                            name: r.name || (existing ? existing.name : ''),
+                            jabatan: r.jabatan || (existing ? existing.jabatan : ''),
+                            divisi: r.divisi || (existing ? existing.divisi : ''),
+                            lokasi: r.lokasi || (existing ? existing.lokasi : 'PT Restu Ibu Langgeng Abadi Gorontalo'),
+                            hp: r.hp || (existing ? existing.hp : ''),
+                            email: r.email || (existing ? existing.email : ''),
+                            jamMasuk: r.jamMasuk || (existing ? existing.jamMasuk : ''),
+                            jamPulang: r.jamPulang || (existing ? existing.jamPulang : ''),
+                            jamMasuk2: r.jamMasuk2 || (existing ? existing.jamMasuk2 : ''),
+                            jamPulang2: r.jamPulang2 || (existing ? existing.jamPulang2 : ''),
+                            pin: r.pin || (existing ? existing.pin : '1234'),
+                            faceDescriptor: existing ? existing.faceDescriptor : null
+                        });
+                    });
+                    appState.employees = Array.from(empMap.values());
                 }
 
                 if (Array.isArray(data.leaves) && data.leaves.length > 0) {
@@ -3629,12 +3895,60 @@ function doPost(e) {
         }
 
         // ==========================================
-        // 13. INITIALIZATION
+        // 13. INITIALIZATION & PWA INSTALL
         // ==========================================
+        let deferredInstallPrompt = null;
+
+        function setupPwaManifest() {
+            const manifest = {
+                name: 'Absensi Karyawan PT RILA Gorontalo',
+                short_name: 'Absensi RILA',
+                start_url: window.location.href,
+                display: 'standalone',
+                background_color: '#f8fafc',
+                theme_color: '#0f172a',
+                icons: [
+                    {
+                        src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0f172a"/><path d="M96 28L152 54V96C152 134 128 164 96 174C64 164 40 134 40 96V54L96 28Z" fill="rgba(16,185,129,0.25)" stroke="#34D399" stroke-width="8"/><text x="96" y="114" text-anchor="middle" fill="#FBBF24" font-family="Arial,sans-serif" font-weight="bold" font-size="38">RILA</text></svg>'),
+                        sizes: '192x192',
+                        type: 'image/svg+xml',
+                        purpose: 'any maskable'
+                    }
+                ]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const manifestUrl = URL.createObjectURL(blob);
+            const linkEl = document.getElementById('pwaManifestLink');
+            if (linkEl) linkEl.setAttribute('href', manifestUrl);
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('pwaInstallBtn');
+            if (btn) btn.classList.remove('hidden');
+        });
+
+        async function installPwaApp() {
+            if (!deferredInstallPrompt) {
+                showToast('Ketuk menu titik tiga (⋮) di browser lalu pilih "Tambahkan ke Layar utama".', 'warning');
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                const btn = document.getElementById('pwaInstallBtn');
+                if (btn) btn.classList.add('hidden');
+                showToast('Aplikasi Absensi RILA sedang dipasang ke layar utama HP!', 'success');
+            }
+            deferredInstallPrompt = null;
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             const yearEl = document.getElementById('footerYear');
             if (yearEl) yearEl.textContent = new Date().getFullYear();
 
+            setupPwaManifest();
             loadData();
             startLiveClock();
             initDefaultLeaveDates();
